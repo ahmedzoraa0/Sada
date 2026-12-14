@@ -1,0 +1,4 @@
+dist/
+outputs/
+test-profile-*/
+tests/results.txt

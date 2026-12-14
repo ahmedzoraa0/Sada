@@ -1,0 +1,49 @@
+name: Build and release Sada
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node demo.cjs
+      - run: node --test tests/*.test.cjs
+      - run: node build.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sada-1.0.0
+          path: |
+            dist/*.zip
+            dist/*.sha256
+            outputs/*.html
+          if-no-files-found: error
+  publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Release Sada v1.0.0'))
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Sada-1.0.0
+      - name: Publish first stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          (cd dist && sha256sum -c Sada-1.0.0.zip.sha256)
+          gh release create v1.0.0 dist/Sada-1.0.0.zip dist/Sada-1.0.0.zip.sha256 outputs/Sada-UI-1.0.0.html --target "$GITHUB_SHA" --title "صدى | Sada 1.0.0" --notes-file RELEASE.md --latest
+          gh release view v1.0.0 --json url,assets,isDraft,isPrerelease
