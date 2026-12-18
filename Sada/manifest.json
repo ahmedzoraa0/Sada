@@ -1,9 +1,8 @@
 {
   "manifest_version": 3,
   "name": "صدى | Sada",
-  "description": "اختيار مخرج الصوت لكل تبويب وضبط المؤثرات محلياً مع صدى.",
-  "version": "1.0.0",
-  "version_name": "1.0.0",
+  "description": "__MSG_description__",
+  "version": "1.0.1",
   "minimum_chrome_version": "116",
   "permissions": [
     "storage",
@@ -15,10 +14,7 @@
     "sidePanel",
     "alarms"
   ],
-  "optional_host_permissions": [
-    "https://*/*",
-    "http://*/*"
-  ],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
   "background": {
     "service_worker": "worker.js"
   },
@@ -50,26 +46,33 @@
       "suggested_key": {
         "default": "Alt+Shift+U"
       },
-      "description": "Switch output"
+      "description": "__MSG_cmd_switch__"
     },
     "mute": {
       "suggested_key": {
         "default": "Alt+Shift+S"
       },
-      "description": "Toggle mute"
+      "description": "__MSG_cmd_mute__"
     },
     "solo": {
       "suggested_key": {
         "default": "Alt+Shift+J"
       },
-      "description": "Toggle solo"
+      "description": "__MSG_cmd_solo__"
     },
     "mixer": {
       "suggested_key": {
         "default": "Alt+Shift+P"
       },
-      "description": "Open mixer"
+      "description": "__MSG_cmd_mixer__"
+    },
+    "next": {
+      "description": "__MSG_cmd_next__"
+    },
+    "previous": {
+      "description": "__MSG_cmd_previous__"
     }
   },
-  "short_name": "صدى"
+  "short_name": "صدى",
+  "default_locale": "ar"
 }

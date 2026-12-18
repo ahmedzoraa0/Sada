@@ -1,0 +1,21 @@
+{
+  "name": "sada-extension",
+  "private": true,
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "demo": "node demo.cjs",
+    "test": "node demo.cjs && node --test tests/*.test.cjs",
+    "build": "node build.cjs",
+    "browser": "node tests/browser.cjs",
+    "lint": "eslint Sada tests *.cjs",
+    "format": "prettier --write Sada tests/*.cjs *.cjs",
+    "check": "prettier --check Sada tests/*.cjs *.cjs"
+  },
+  "devDependencies": {
+    "eslint": "9.39.2",
+    "prettier": "3.7.4",
+    "playwright": "1.58.2"
+  }
+}

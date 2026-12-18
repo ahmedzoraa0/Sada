@@ -1,49 +1,80 @@
-name: Build and release Sada
+name: Sada checks and release
 on:
+  pull_request:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  build:
+  verify:
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
-      - run: node demo.cjs
-      - run: node --test tests/*.test.cjs
-      - run: node build.cjs
-      - uses: actions/upload-artifact@v4
+      - run: npm ci --ignore-scripts
+      - run: npm run lint && npm run check && npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run browser
+      - id: version
+        run: |
+          npm run build
+          v=$(node -p "require('./Sada/manifest.json').version")
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$v"; fi
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+          cp RELEASE-NOTES.md dist/
+          cp "outputs/Sada-UI-$v.html" dist/
+          cd dist && sha256sum -c *.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: Sada-1.0.0
-          path: |
-            dist/*.zip
-            dist/*.sha256
-            outputs/*.html
+          name: sada
+          path: dist/
           if-no-files-found: error
-  publish:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Release Sada v1.0.0'))
-    needs: build
+  release:
+    if: >-
+      github.event_name == 'push' &&
+      (startsWith(github.ref, 'refs/tags/v') ||
+      (github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release Sada v1.0.1' && needs.verify.outputs.tag == 'v1.0.1'))
+    needs: verify
+    runs-on: ubuntu-latest
     permissions:
       contents: write
-    runs-on: ubuntu-latest
+    concurrency: publish-${{ needs.verify.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: Sada-1.0.0
-      - name: Publish first stable release
-        env:
+          name: sada
+          path: dist
+      - env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.verify.outputs.tag }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          set -eu
-          (cd dist && sha256sum -c Sada-1.0.0.zip.sha256)
-          gh release create v1.0.0 dist/Sada-1.0.0.zip dist/Sada-1.0.0.zip.sha256 outputs/Sada-UI-1.0.0.html --target "$GITHUB_SHA" --title "صدى | Sada 1.0.0" --notes-file RELEASE.md --latest
-          gh release view v1.0.0 --json url,assets,isDraft,isPrerelease
+          cd dist
+          sha256sum -c *.sha256
+          tag="$TAG"
+          if gh api "repos/$GH_REPO/git/ref/tags/$tag" --silent 2>/dev/null; then
+            test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          fi
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" --draft --notes-file RELEASE-NOTES.md --title "صدى | Sada $tag"
+          fi
+          mkdir -p ../existing
+          for f in *.zip *.sha256 *.html; do
+            if gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq "$f"; then
+              gh release download "$tag" -p "$f" -D ../existing
+              cmp "$f" "../existing/$f"
+            else
+              gh release upload "$tag" "$f"
+            fi
+          done
+          if [[ "$(gh release view "$tag" --json isDraft -q .isDraft)" == true ]]; then
+            gh release edit "$tag" --draft=false
+          fi

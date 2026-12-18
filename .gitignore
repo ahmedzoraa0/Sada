@@ -2,3 +2,4 @@ dist/
 outputs/
 test-profile-*/
 tests/results.txt
+node_modules/

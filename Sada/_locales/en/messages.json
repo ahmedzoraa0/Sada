@@ -1,0 +1,23 @@
+{
+  "description": {
+    "message": "Route audio per tab and adjust effects locally with Sada."
+  },
+  "cmd_switch": {
+    "message": "Switch output"
+  },
+  "cmd_mute": {
+    "message": "Toggle mute"
+  },
+  "cmd_solo": {
+    "message": "Toggle solo"
+  },
+  "cmd_mixer": {
+    "message": "Open mixer"
+  },
+  "cmd_next": {
+    "message": "Next favorite output"
+  },
+  "cmd_previous": {
+    "message": "Previous favorite output"
+  }
+}

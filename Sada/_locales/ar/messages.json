@@ -1,0 +1,23 @@
+{
+  "description": {
+    "message": "اختيار مخرج الصوت لكل تبويب وضبط المؤثرات محلياً مع صدى."
+  },
+  "cmd_switch": {
+    "message": "تبديل المخرج"
+  },
+  "cmd_mute": {
+    "message": "كتم الصوت أو تشغيله"
+  },
+  "cmd_solo": {
+    "message": "عزل التبويب"
+  },
+  "cmd_mixer": {
+    "message": "فتح المكسر"
+  },
+  "cmd_next": {
+    "message": "المخرج المفضل التالي"
+  },
+  "cmd_previous": {
+    "message": "المخرج المفضل السابق"
+  }
+}
